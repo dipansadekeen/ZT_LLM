@@ -1,0 +1,12 @@
+* text=auto
+*.py text eol=lf
+*.md text eol=lf
+*.toml text eol=lf
+*.txt text eol=lf
+*.csv text eol=lf
+*.jsonl text eol=lf
+
+# Published artifact checksums require their original bytes on every platform.
+config/** -text
+examples/*.jsonl -text
+logs/reference_run/** -text

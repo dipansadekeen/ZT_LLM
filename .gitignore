@@ -1,0 +1,33 @@
+# Local Python environments and build artifacts.
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.egg-info/
+
+# Local credentials and application metadata.
+.env
+.env.*
+!.env.example
+.aws/
+.agents/
+.codex/
+
+# Tool caches and editor files.
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.idea/
+.vscode/
+.DS_Store
+*.swp
+
+# New experiment runs; the published reference run remains versioned.
+/logs/runs/
+*.log
+*.bak

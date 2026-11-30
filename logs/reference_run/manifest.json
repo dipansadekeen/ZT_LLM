@@ -1,0 +1,82 @@
+{
+  "provenance": "Files supplied in the working directory; the complete run configuration and ground-truth attack labels were not supplied.",
+  "retention": {
+    "max_timestamp_sets_per_stats_csv": 20,
+    "max_records_per_jsonl_log": 100
+  },
+  "files": [
+    {
+      "path": "config/topology/topology_s10.txt",
+      "sha256": "8089b71efb3fc39ef8c02860e752982e0bce265ca8992c462c5856c3c1df3979",
+      "size_bytes": 2155
+    },
+    {
+      "path": "config/routes/hop_list.csv",
+      "sha256": "7df186581f8561627466f6e0ca9fb3b053ae8353867138ec5e4c95eb28922753",
+      "size_bytes": 2680117
+    },
+    {
+      "path": "examples/examples.jsonl",
+      "sha256": "ccd82dbfc4d0746ab3c817efb0c2e4742cbd219031c15bd28200f1677c082841",
+      "size_bytes": 922430,
+      "source_sha256": "d22e8c2bfbe32b2deb51fefa6dc475ad418bcf717b8db4bdc062928b98737b4e",
+      "source_size_bytes": 922438,
+      "transformations": [
+        "Route-mutation terminology standardized to rm; record count and telemetry retained."
+      ]
+    },
+    {
+      "path": "logs/reference_run/onos_stats/host_stats_onos.csv",
+      "sha256": "5066f7b77d2da6259f1ac41b530af681ea3db07ad9386b63f36bfe7d8e883887",
+      "size_bytes": 114676,
+      "original_records": 1302,
+      "retained_records": 840,
+      "original_timestamp_sets": 31,
+      "retained_timestamp_sets": 20
+    },
+    {
+      "path": "logs/reference_run/onos_stats/link_stats_onos.csv",
+      "sha256": "b7e3736a93d7f76aea847e30470dced0b0dbedf8793d45ad5f4dfb3270f911ef",
+      "size_bytes": 55500,
+      "original_records": 693,
+      "retained_records": 420,
+      "original_timestamp_sets": 33,
+      "retained_timestamp_sets": 20
+    },
+    {
+      "path": "logs/reference_run/onos_stats/onos_host_summary_snapshot_v3.csv",
+      "sha256": "af5db057543ec0213f6c5069d9f5d40c08b8d2f6426454f32bac7806cc2eb756",
+      "size_bytes": 8282,
+      "original_records": 42,
+      "retained_records": 42,
+      "original_timestamp_sets": 1,
+      "retained_timestamp_sets": 1
+    },
+    {
+      "path": "logs/reference_run/onos_stats/onos_active_flow_route_overlap_v3.csv",
+      "sha256": "8aa78b5cfab9b0a4810ef1057c495fc81d20c0997aae17ab27187938081ab589",
+      "size_bytes": 638721,
+      "original_records": 152,
+      "retained_records": 152,
+      "original_timestamp_sets": 1,
+      "retained_timestamp_sets": 1
+    },
+    {
+      "path": "logs/reference_run/histories/ip_history.csv",
+      "sha256": "1cb9ad27125bb8cd08f915fcc34fc8e650a28f63921f9b08733800acfddce39f",
+      "size_bytes": 1961
+    },
+    {
+      "path": "logs/reference_run/histories/route_history.csv",
+      "sha256": "f5dcc7aa79ffb4e900a48088143aca62463f59d0cd047d2f169e7949007433ec",
+      "size_bytes": 31652
+    },
+    {
+      "path": "logs/reference_run/scenes/llm_scene_log.jsonl",
+      "sha256": "4783647a786de55be6206c80a0be6163b914afc6fd333d2b6ce13c9bad3171da",
+      "size_bytes": 2533326,
+      "original_records": 264,
+      "retained_records": 100
+    }
+  ]
+}

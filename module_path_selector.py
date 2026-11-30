@@ -23,8 +23,8 @@ def path_selector(
     hoplist_csv,
     max_blocked_use=2,
     link_stats_csv=paths.LINK_CSV,
-    threshold_mbps=9.0,
-    link_capacity_mbps=100.0,
+    threshold_mbps=None,
+    link_capacity_mbps=10.0,
     onos_url="http://localhost:8181",
     onos_user="onos",
     onos_pass="rocks",
@@ -32,9 +32,13 @@ def path_selector(
 ):
     """Select routes that reduce congestion while minimizing rerouted host pairs.
 
+    The threshold defaults to 70% of the configured link capacity.
     The optimization assumes option zero is the default forwarding path.
     If no optimal solution is found, retry with relaxed capacity and then
     select routes with the greedy fallback."""
+
+    if threshold_mbps is None:
+        threshold_mbps = 0.70 * link_capacity_mbps
 
     def _dpid_sw(device_id):
         dev = str(device_id).strip()

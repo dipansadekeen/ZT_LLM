@@ -4,7 +4,9 @@ Research code and retained experiment artifacts for reactive Moving Target Defen
 with Mininet, ONOS telemetry, threshold filters, and a cloud language model. The
 system chooses IP mutation, route mutation, or no action. Route selection uses a
 PuLP optimization model with fallback selection when optimization is infeasible.
-The JSON action values are `ip`, `rm`, and `do_nothing`.
+The JSON action values are `ip`, `rm`, and `do_nothing`. In the experiment
+terminology, `ip` means **HM (host mutation)**, implemented through IP mutation;
+`rm` means **RM (route mutation)**; and `do_nothing` means **`no_action`**.
 
 ## Repository layout
 
@@ -25,12 +27,16 @@ docs/REPRODUCIBILITY.md            Experiment procedure and reproduction limits
 scripts/check_artifacts.py         Offline artifact verification
 tests/                            Offline integration and retention tests
 observation_logger/               Host and link observation loggers
+scripts/experiments/          Independent evaluation scripts from the workbook
 ```
 
 The main executable modules remain at the root, and plotters are under
 `observation_logger/`. Default paths resolve relative to the repository through
 `module_paths.py`, independently of the working directory. Explicit file arguments
 retain their normal path semantics.
+
+For LLM evaluations, ablations, and ML baselines extracted from the notebook,
+see [the experiment guide](scripts/experiments/README.md).
 
 ## Requirements and installation
 
@@ -121,7 +127,7 @@ credentials are configured in `flow_stats.py`, `merge_link_host.py`,
 `module_path_selector.py`. ONOS REST defaults are `onos` / `rocks`.
 
 Adapt the controller connection, physical interface (`PHYSICAL_IF`), bridge,
-external address mappings, OPAL destinations, and ports in `topo.py`. Review the
+external address mappings, OPAL destinations, and ports in `mininet_topology.py`. Review the
 external notification destination in `IPHopper.send_last_octets` in
 `ip_mutate_endpoint.py`. The topology and mitigation code requires privileges
 for Linux networking and the running Mininet namespaces.
@@ -141,7 +147,7 @@ interprocess interfaces outside the experiment log directories.
    Python interpreter that can import Mininet:
 
    ```bash
-   sudo python3 topo.py
+   sudo python3 mininet_topology.py
    ```
 
 2. In another terminal with the Python environment active and the run directory
@@ -208,7 +214,7 @@ Both mutation endpoints expose command options through `--help`.
 | `config/routes/ReactiveForwarding.java` | ONOS forwarding integration for route selections |
 | `mtd_utils.py` | Bounded IP and route histories |
 | `merge_link_host.py`, `flow_stats.py` | ONOS telemetry collection |
-| `topo.py` | Mininet topology and lab integration |
+| `mininet_topology.py` | Mininet topology and lab integration |
 | `module_paths.py`, `module_io.py` | File paths and retention |
 | `observation_logger/viz_link.py`, `observation_logger/viz_host.py` | Link and host plots |
 

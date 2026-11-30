@@ -29,5 +29,7 @@ htmlcov/
 
 # New experiment runs; the published reference run remains versioned.
 /logs/runs/
+/scripts/experiments/results/
+.ipynb_checkpoints/
 *.log
 *.bak

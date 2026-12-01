@@ -1,9 +1,14 @@
-# Reactive Defense for SDN
+# LLM-Guided Cyber Agility for DoS Defense in Power Grids
 
-Research code and retained experiment artifacts for reactive Moving Target Defense
-with Mininet, ONOS telemetry, threshold filters, and a cloud language model. The
-system chooses IP mutation, route mutation, or no action. Route selection uses a
-PuLP optimization model with fallback selection when optimization is infeasible.
+Research code and retained experiment artifacts for a zero-training LLM-guided
+approach that coordinates host address mutation and route mutation to defend
+power-grid communications against host and link flooding attacks. The LLM
+interprets structured telemetry and selects the appropriate defense or no action,
+without task-specific training or fine-tuning.
+
+Mininet and ONOS support telemetry collection and defense enforcement. Route
+selection uses a PuLP optimization model with fallback selection when optimization
+is infeasible.
 The JSON action values are `ip`, `rm`, and `do_nothing`. In the experiment
 terminology, `ip` means **HM (host mutation)**, implemented through IP mutation;
 `rm` means **RM (route mutation)**; and `do_nothing` means **`no_action`**.

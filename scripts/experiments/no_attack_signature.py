@@ -3,8 +3,10 @@
 import json
 
 if __package__:
+    from .parameters import prompt_parameters as parameters
     from .support_functions import run_experiment_cli
 else:
+    from parameters import prompt_parameters as parameters
     from support_functions import run_experiment_cli
 
 
@@ -21,9 +23,10 @@ Available decisions:
 - "do_nothing": no action
 
 Thresholds:
-- Ordinary hosts normally operate near 20-200 pps.
-- The aggregation host h1 normally operates near 780 pps because it communicates with approximately 39 hosts.
-- The link bandwidth threshold is 9 Mbps = 9000 kbps.
+- Ordinary hosts normally operate near {parameters.HOST_BENIGN_PPS_MIN:g}-{parameters.HOST_BENIGN_PPS_MAX:g} pps.
+- The aggregation host {parameters.CENTRAL_HOST_NAME} normally operates near {parameters.CENTRAL_HOST_BASELINE_PPS:g} pps because it communicates with approximately {parameters.CENTRAL_HOST_PEER_COUNT} hosts.
+- The link capacity is {parameters.CAPACITY_MBPS:g} Mbps = {parameters.CAPACITY_MBPS * parameters.KBPS_PER_MBPS:g} kbps.
+- The link congestion threshold is {parameters.LINK_CAPACITY_FACTOR:.0%} utilization = {parameters.LINK_CAPACITY_MBPS:g} Mbps = {parameters.LINK_CAPACITY_KBPS:g} kbps.
 
 Analyze the provided host and link telemetry using these thresholds.
 Select the appropriate final decision.
@@ -39,7 +42,7 @@ Output schema:
   "final_decision": "do_nothing | rm | ip",
   "final_macs": ["MAC_ADDRESS"],
   "final_links": ["LINK_ID"],
-  "confidence": 0.0,
+  "confidence": {parameters.CONFIDENCE_MIN},
   "severity": "low | medium | high | critical",
   "observation": [
     {{
@@ -62,7 +65,7 @@ Field rules:
 - If final_decision is "do_nothing", return empty lists for final_macs and final_links.
 - If final_decision is "ip", include the selected host MACs in final_macs and return final_links as an empty list.
 - If final_decision is "rm", include the selected link IDs in final_links.
-- confidence must be between 0.0 and 1.0.
+- confidence must be between {parameters.CONFIDENCE_MIN} and {parameters.CONFIDENCE_MAX}.
 - severity must be exactly "low", "medium", "high", or "critical".
 - observation must summarize the detected host and link conditions.
 - Each observation reason must mention exactly one of:

@@ -1,6 +1,7 @@
 """Offline checks for the standalone workbook experiments."""
 
 import contextlib
+import ast
 import copy
 import csv
 import io
@@ -13,6 +14,7 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
+from config.internal import prompt_parameters as parameters
 from scripts.experiments import last_data_only, llm_runs, no_attack_signature
 from scripts.experiments import rule_based, support_functions as support
 
@@ -138,9 +140,9 @@ class WorkbookExperimentTests(unittest.TestCase):
             "link": [],
         }
         self.assertEqual(rule_based.rule_decision(severe)[0], 1)
-        links = {"host": [], "link": [{"rx_kbps_trend": [9000], "tx_kbps_trend": [0]}]}
+        links = {"host": [], "link": [{"rx_kbps_trend": [7000], "tx_kbps_trend": [0]}]}
         self.assertEqual(rule_based.rule_decision(links)[0], 0)
-        links["link"][0]["rx_kbps_trend"] = [9001]
+        links["link"][0]["rx_kbps_trend"] = [7001]
         self.assertEqual(rule_based.rule_decision(links)[0], 2)
         self.assertEqual(rule_based.rule_decision({"host": [], "link": []})[0], 0)
 
@@ -149,6 +151,130 @@ class WorkbookExperimentTests(unittest.TestCase):
             {"host_stats": [{"mac": "h2", "rx_pps_trend": [400]}], "link_stats": []}
         )
         self.assertEqual(rule_based.rule_decision(scene)[0], 1)
+
+    def test_experiment_prompts_use_shared_baseline_settings(self):
+        scene = {"host_stats": [], "link_stats": []}
+        for module in [llm_runs, last_data_only, no_attack_signature]:
+            with self.subTest(module=module.__name__):
+                prompt = module.build_final_decision_prompt(scene)
+                self.assertIn("10 Mbps = 10000 kbps", prompt)
+                self.assertIn("70% utilization = 7 Mbps = 7000 kbps", prompt)
+                self.assertNotIn("9000", prompt)
+
+    def test_shared_settings_propagate_to_each_prompt_variant(self):
+        with patch.multiple(
+            parameters,
+            CAPACITY_MBPS=20,
+            LINK_CAPACITY_FACTOR=0.6,
+            LINK_CAPACITY_MBPS=12,
+            LINK_CAPACITY_KBPS=12000,
+            HOST_BENIGN_PPS_MIN=11,
+            HOST_BENIGN_PPS_MAX=222,
+            CENTRAL_HOST_NAME="collector",
+            CENTRAL_HOST_MAC="00:00:00:00:00:aa",
+            CENTRAL_HOST_BASELINE_PPS=850,
+            CENTRAL_HOST_PEER_COUNT=42,
+            HOST_IP_OVERRIDE_PPS=1350,
+            CONFIDENCE_MIN=0.2,
+            CONFIDENCE_MAX=0.9,
+        ):
+            for module in [llm_runs, last_data_only, no_attack_signature]:
+                with self.subTest(module=module.__name__):
+                    prompt = module.build_final_decision_prompt(
+                        {"host_stats": [], "link_stats": []}
+                    )
+                    self.assertIn("20 Mbps = 20000 kbps", prompt)
+                    self.assertIn("60% utilization = 12 Mbps = 12000 kbps", prompt)
+                    self.assertIn("11-222 pps", prompt)
+                    self.assertIn("collector", prompt)
+                    self.assertIn("850 pps", prompt)
+                    self.assertIn("42 hosts", prompt)
+                    self.assertIn('"confidence": 0.2', prompt)
+                    self.assertIn("between 0.2 and 0.9", prompt)
+                    if module is not no_attack_signature:
+                        self.assertIn("00:00:00:00:00:aa", prompt)
+                        self.assertIn("rx_pps > 1350", prompt)
+
+    def test_rule_baseline_uses_shared_settings_and_central_host_identity(self):
+        with patch.multiple(
+            parameters,
+            HOST_BENIGN_PPS_MAX=450,
+            CENTRAL_HOST_BASELINE_PPS=900,
+            CENTRAL_HOST_MAC="00:00:00:00:00:aa",
+            HOST_IP_OVERRIDE_PPS=2000,
+            LINK_CAPACITY_KBPS=12000,
+        ):
+            central = {
+                "host": [
+                    {
+                        "id": "00:00:00:00:00:aa",
+                        "rx_pps_trend": [800],
+                        "tx_pps_trend": [0],
+                    }
+                ],
+                "link": [],
+            }
+            self.assertEqual(rule_based.rule_decision(central)[0], 0)
+            central["host"][0]["id"] = "ordinary"
+            self.assertEqual(rule_based.rule_decision(central)[0], 1)
+            central["host"][0].update(rx_pps_trend=[2001], tx_pps_trend=[2001])
+            self.assertEqual(rule_based.rule_decision(central)[1], "severe_host_rx")
+            links = {
+                "host": [],
+                "link": [{"rx_kbps_trend": [12000], "tx_kbps_trend": [0]}],
+            }
+            self.assertEqual(rule_based.rule_decision(links)[0], 0)
+            links["link"][0]["rx_kbps_trend"] = [12001]
+            self.assertEqual(rule_based.rule_decision(links)[0], 2)
+
+    def test_notebook_loads_shared_configuration_and_parameterizes_prompts(self):
+        notebook = json.loads(
+            (EXPERIMENTS_DIR / "workbook.ipynb").read_text(encoding="utf-8")
+        )
+        setup = None
+        prompt_functions = []
+        for cell in notebook["cells"]:
+            if cell.get("cell_type") != "code":
+                continue
+            source = "".join(cell["source"])
+            tree = ast.parse(source)
+            if any(
+                isinstance(node, ast.ImportFrom) and node.module == "config.internal"
+                for node in tree.body
+            ):
+                setup = source
+            prompt_functions.extend(
+                node
+                for node in tree.body
+                if isinstance(node, ast.FunctionDef)
+                and node.name == "build_final_decision_prompt"
+            )
+        self.assertIsNotNone(setup)
+        namespace = {"json": json}
+        with contextlib.redirect_stdout(io.StringIO()):
+            exec(compile(setup, "notebook_setup", "exec"), namespace)
+        self.assertIs(namespace["parameters"], parameters)
+        self.assertGreaterEqual(len(prompt_functions), 3)
+        with patch.multiple(
+            parameters,
+            LINK_CAPACITY_FACTOR=0.8,
+            LINK_CAPACITY_MBPS=8,
+            LINK_CAPACITY_KBPS=8000,
+        ):
+            for function in prompt_functions:
+                exec(
+                    compile(
+                        ast.Module(body=[function], type_ignores=[]),
+                        "notebook_prompt",
+                        "exec",
+                    ),
+                    namespace,
+                )
+                prompt = namespace["build_final_decision_prompt"](
+                    {"host_stats": [], "link_stats": []}
+                )
+                self.assertIn("80% utilization = 8 Mbps = 8000 kbps", prompt)
+                self.assertNotIn("9000", prompt)
 
     def test_llm_cli_exports_each_model_and_archive(self):
         dataset = self.write_dataset([{"host_stats": [], "link_stats": []}], [0])

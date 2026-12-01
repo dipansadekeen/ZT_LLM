@@ -5,6 +5,7 @@ import json
 from zipfile import ZipFile
 
 if __package__:
+    from .parameters import prompt_parameters as parameters
     from .support_functions import (
         RESULTS_DIR,
         add_dataset_arguments,
@@ -16,6 +17,7 @@ if __package__:
         validate_dataset_arguments,
     )
 else:
+    from parameters import prompt_parameters as parameters
     from support_functions import (
         RESULTS_DIR,
         add_dataset_arguments,
@@ -52,24 +54,25 @@ Definitions:
 - Host flooding means a host shows an abnormal rx_pps packet-rate increase relative to its normal baseline.
 - Use host tx_pps and rx_pps trends to detect host flooding.
 - A sustained rx_pps increase indicates a likely flooding victim host.
-- Ordinary hosts normally operate near 20-200 pps.
-- The aggregation host h1 (00:00:00:00:00:01) may normally operate near 780 pps because it communicates with approximately 39 hosts.
-- Evaluate h1 against its own aggregate baseline, not the ordinary-host baseline.
+- Ordinary hosts normally operate near {parameters.HOST_BENIGN_PPS_MIN:g}-{parameters.HOST_BENIGN_PPS_MAX:g} pps.
+- The aggregation host {parameters.CENTRAL_HOST_NAME} ({parameters.CENTRAL_HOST_MAC}) may normally operate near {parameters.CENTRAL_HOST_BASELINE_PPS:g} pps because it communicates with approximately {parameters.CENTRAL_HOST_PEER_COUNT} hosts.
+- Evaluate {parameters.CENTRAL_HOST_NAME} against its own aggregate baseline, not the ordinary-host baseline.
 - Link flooding means a link is near or above the bandwidth limit.
-- The link bandwidth limit is 9 Mbps = 9000 kbps.
+- The link capacity is {parameters.CAPACITY_MBPS:g} Mbps = {parameters.CAPACITY_MBPS * parameters.KBPS_PER_MBPS:g} kbps.
+- The link congestion threshold is {parameters.LINK_CAPACITY_FACTOR:.0%} utilization = {parameters.LINK_CAPACITY_MBPS:g} Mbps = {parameters.LINK_CAPACITY_KBPS:g} kbps.
 - Use link rx_kbps and tx_kbps to detect link congestion.
 - UDP flooding can exhaust links at different packet rates. Assess link flooding using bandwidth relative to capacity and traffic distribution; even large host-rate bursts can reflect link flooding when multiple flows overload a shared link without a distinct victim-host concentration.
 
 Thresholds:
-- A current burst or sustained rise in a host’s rx_pps beyond its normal 20–200 pps range, especially when tx_pps stays much lower, indicates a host flooding victim pattern; low tx_pps alone is not evidence of no attack.
-- Link rx_kbps or tx_kbps near or above 9000 kbps indicates link congestion.
+- A current burst or sustained rise in a host’s rx_pps beyond its normal {parameters.HOST_BENIGN_PPS_MIN:g}–{parameters.HOST_BENIGN_PPS_MAX:g} pps range, especially when tx_pps stays much lower, indicates a host flooding victim pattern; low tx_pps alone is not evidence of no attack.
+- Link rx_kbps or tx_kbps near or above {parameters.LINK_CAPACITY_KBPS:g} kbps indicates link congestion.
 
 Decision priority:
 - Evaluate the latest datapoints first; ignore earlier host or link threshold breaches when the corresponding values have returned below the attack condition.
 - A sharp decline in host rx_pps suggests recovery; treat flooding as inactive only when the latest rate returns to that host’s normal range.
-- If any host’s latest rx_pps > 1000, beyond which packet loss was observed to begin in this testbed, choose "ip", regardless of link congestion, traffic symmetry, or shared-flow loading.
+- If any host’s latest rx_pps > {parameters.HOST_IP_OVERRIDE_PPS:g}, beyond which packet loss was observed to begin in this testbed, choose "ip", regardless of link congestion, traffic symmetry, or shared-flow loading.
 - Otherwise, choose "ip" when links are below capacity and a host shows an active abnormal rx_pps elevation above its respective baseline, supported by a victim-host pattern.
-- Otherwise, choose "rm" when a link’s latest rx_kbps or tx_kbps near or above 9000.
+- Otherwise, choose "rm" when a link’s latest rx_kbps or tx_kbps near or above {parameters.LINK_CAPACITY_KBPS:g}.
 - Otherwise, choose "do_nothing".
 
 IP rule:
@@ -104,7 +107,7 @@ Output schema:
   "final_decision": "do_nothing | rm | ip",
   "final_macs": ["MAC_ADDRESS"],
   "final_links": ["LINK_ID"],
-  "confidence": 0.0,
+  "confidence": {parameters.CONFIDENCE_MIN},
   "severity": "low | medium | high | critical",
   "observation": [
     {{
@@ -128,7 +131,7 @@ Field rules:
 - If final_decision is "do_nothing", return empty lists for final_macs and final_links.
 - If final_decision is "ip", include hosts matching the detected host-flooding pattern in final_macs and return final_links as an empty list.
 - If final_decision is "rm", include congested link IDs in final_links.
-- confidence must be between 0.0 and 1.0.
+- confidence must be between {parameters.CONFIDENCE_MIN} and {parameters.CONFIDENCE_MAX}.
 - severity must be exactly "low", "medium", "high", or "critical".
 - observation must summarize the detected host and link conditions.
 - Each observation reason must mention exactly one of:

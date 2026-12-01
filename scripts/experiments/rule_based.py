@@ -8,9 +8,13 @@ import re
 
 import numpy as np
 
+if __package__:
+    from .parameters import prompt_parameters as parameters
+else:
+    from parameters import prompt_parameters as parameters
+
 METRICS = ("rx_pps_trend", "tx_pps_trend", "rx_kbps_trend", "tx_kbps_trend")
-HOST_BASELINE, H1_BASELINE = 200.0, 780.0
-SEVERE_RX, RX_TX_FACTOR, LINK_THRESHOLD = 1000.0, 2.0, 9000.0
+RX_TX_FACTOR = 2.0
 NAMES = ["do_nothing", "ip", "rm"]
 
 
@@ -101,11 +105,15 @@ def rule_decision(scene):
         for e in scene["host"]
     ]
 
-    if any(rx > SEVERE_RX for mac, rx, tx in hosts):
+    if any(rx > parameters.HOST_IP_OVERRIDE_PPS for mac, rx, tx in hosts):
         return 1, "severe_host_rx"
 
     for mac, rx, tx in hosts:
-        baseline = H1_BASELINE if mac == "00:00:00:00:00:01" else HOST_BASELINE
+        baseline = (
+            parameters.CENTRAL_HOST_BASELINE_PPS
+            if mac == parameters.CENTRAL_HOST_MAC.lower()
+            else parameters.HOST_BENIGN_PPS_MAX
+        )
         if rx > baseline and rx >= RX_TX_FACTOR * max(tx, 1.0):
             return 1, "elevated_asymmetric_host_rx"
 
@@ -117,7 +125,7 @@ def rule_decision(scene):
         default=0.0,
     )
 
-    if link_load > LINK_THRESHOLD:
+    if link_load > parameters.LINK_CAPACITY_KBPS:
         return 2, "link_congestion"
 
     return 0, "no_rule_triggered"

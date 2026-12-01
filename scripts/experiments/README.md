@@ -2,7 +2,7 @@
 
 Python modules extracted from `workbook.ipynb`. Each experiment can run
 independently, with no Colab upload or notebook execution order required.
-The original notebook is retained as a reference.
+The notebook and standalone modules use the same shared prompt settings.
 
 | File | Purpose |
 | --- | --- |
@@ -12,6 +12,7 @@ The original notebook is retained as a reference.
 | `rule_based.py` | Deterministic rule-based baseline from the ablation section |
 | `ml_baselines.py` | Random Forest, XGBoost, GCN, and Isolation Forest plus Logistic Regression |
 | `support_functions.py` | Scene parsing, dataset loading, API clients, retries, metrics, and CSV/JSON output |
+| `parameters.py` | Access to the shared configuration for package and direct script execution |
 | `compare_results.py` | Classification tables and APIR comparison from saved LLM results |
 
 ## Setup
@@ -96,22 +97,38 @@ These are separate setup configurations. Use the 13 Mbps capacity when describin
 the collected telemetry and the 10 Mbps capacity when describing the baseline
 system. Record the capacity and threshold used for each evaluation run.
 
-The extracted notebook prompts and rule-based baseline currently retain their
-original **9000 Kbps** threshold. This is about 69.2% of the 13 Mbps collection
-capacity; exactly 70% of 13 Mbps would be 9100 Kbps. Their retained 9000 Kbps
-setting does not implement the baseline system's 7000 Kbps threshold.
+Experiment prompts and the rule-based baseline read their settings from
+`config/internal/prompt_parameters.py`, as does `module_llm_prompts.py`.
+The current configuration uses `CAPACITY_MBPS = 10` and
+`LINK_CAPACITY_FACTOR = 0.7`; `LINK_CAPACITY_MBPS` and `LINK_CAPACITY_KBPS` are
+calculated from those values. Host packet-rate baselines, the central host's name
+and MAC address, its peer count, the host override threshold, and confidence bounds
+also come from this shared configuration. ML telemetry history defaults to its
+`TREND_POINTS` setting; `--history` can override it for a run.
+
+Edit the shared configuration before starting the scripts. Restart an existing
+Python process after changes so calculated settings are reloaded. The notebook's
+first setup cell locates the repository and imports the same configuration. Run
+the notebook from the repository root or a subdirectory; in Colab, clone the
+repository and change into its directory before running the setup cell.
+
+The earlier notebook used **9000 Kbps**, about 69.2% of the 13 Mbps collection
+capacity; exactly 70% of 13 Mbps would be 9100 Kbps. Historical saved notebook
+outputs have been retained and may reflect that earlier threshold. They are not
+new results for the current 7000 Kbps baseline: rerun the experiments to obtain
+results for the shared configuration.
 
 The runtime path selector and prompt parameters use 70% of 10 Mbps. The current
 `module_static_function.py` instead sets its link filter to `0.5 * 10000`, or
 5000 Kbps. Align that setting to `0.7 * 10000` before describing a runtime
 evaluation as consistently applying the 70% baseline threshold.
 
-## Preserved experiment behavior
+## Experiment behavior
 
-The notebook's prompts and rule-based decisions are preserved, including their
-original **9000 Kbps** link threshold. See the setup distinction above before
-comparing results with the 10 Mbps, 70%-utilization baseline. Change the experiment
-definitions explicitly when evaluating a different configuration.
+The experiment variants retain their distinct prompts and decision rules while
+using the shared numeric settings. The rule-based baseline retains its strict
+greater-than comparison for the link threshold. Use the setup distinction above
+when comparing historical results with the current baseline configuration.
 
 As in the notebook, LLM accuracy and F1 use valid decisions only. Metrics also
 record total, valid, and invalid case counts so response failures remain visible.

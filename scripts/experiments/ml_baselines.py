@@ -3,6 +3,11 @@
 import argparse
 from pathlib import Path
 
+if __package__:
+    from .parameters import prompt_parameters as parameters
+else:
+    from parameters import prompt_parameters as parameters
+
 
 def run_benchmark(args):
     import os
@@ -681,7 +686,7 @@ def main(argv=None):
     )
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--folds", type=int, default=5)
-    parser.add_argument("--history", type=int, default=10)
+    parser.add_argument("--history", type=int, default=parameters.TREND_POINTS)
     parser.add_argument(
         "--group-duplicates",
         action="store_true",
